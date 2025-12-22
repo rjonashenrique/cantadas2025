@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/hooks/use-toast"
-import { Heart, MessageSquare, BookOpen, Calendar, Settings, User, Shield } from "lucide-react"
+import { Heart, MessageSquare, BookOpen, Calendar, Settings, User, Shield, Edit2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useRealtimeSync } from "@/lib/realtime-sync"
 import { RealtimeIndicator } from "@/components/realtime-indicator"
@@ -74,25 +74,25 @@ export default function PerfilPage() {
 
   const stats = [
     {
-      label: "Cantadas Favoritas",
+      label: "Cantadas",
       value: realtimeStats.totalCantadas,
       icon: Heart,
       color: "text-pink-600",
     },
     {
-      label: "Mensagens Salvas",
+      label: "Mensagens",
       value: favorites.filter((f) => f.type === "mensagem").length,
       icon: MessageSquare,
       color: "text-blue-600",
     },
     {
-      label: "Dicas Salvas",
+      label: "Dicas",
       value: realtimeStats.totalDicas,
       icon: BookOpen,
       color: "text-purple-600",
     },
     {
-      label: "Dias Conosco",
+      label: "Dias",
       value: user.createdAt ? Math.floor((Date.now() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24)) : 0,
       icon: Calendar,
       color: "text-amber-600",
@@ -112,139 +112,157 @@ export default function PerfilPage() {
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
       <Navigation />
 
-      <main className="container mx-auto px-4 py-8 pt-24">
-        <div className="flex justify-end mb-4">
+      <main className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 pt-4 sm:pt-8">
+        <div className="hidden sm:flex justify-end mb-4">
           <RealtimeIndicator />
         </div>
 
-        {/* Header com Avatar e Info Básica */}
-        <div className="mb-8">
+        <div className="mb-4 sm:mb-8">
           <Card className="border-2">
-            <CardContent className="pt-6">
-              <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
-                <Avatar className="h-24 w-24 border-4 border-primary/20">
+            <CardContent className="pt-4 sm:pt-6 pb-4 sm:pb-6">
+              <div className="flex flex-col items-center gap-4 sm:gap-6 sm:flex-row sm:items-start">
+                <Avatar className="h-20 w-20 sm:h-24 sm:w-24 border-4 border-primary/20">
                   <AvatarImage src={user.avatar || "/placeholder.svg"} alt={user.name} />
-                  <AvatarFallback className="text-2xl bg-gradient-to-br from-primary to-primary/60 text-primary-foreground">
+                  <AvatarFallback className="text-xl sm:text-2xl bg-gradient-to-br from-primary to-primary/60 text-primary-foreground">
                     {getInitials(user.name)}
                   </AvatarFallback>
                 </Avatar>
 
-                <div className="flex-1 text-center md:text-left">
-                  <h1 className="text-3xl font-bold mb-2">{user.name}</h1>
-                  <p className="text-muted-foreground mb-4">{user.email}</p>
-                  {user.bio && <p className="text-sm text-muted-foreground max-w-2xl">{user.bio}</p>}
-                  <div className="flex flex-wrap gap-2 mt-4 justify-center md:justify-start">
-                    <Badge variant="secondary">
+                <div className="flex-1 text-center sm:text-left w-full">
+                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold mb-1 sm:mb-2 truncate">{user.name}</h1>
+                  <p className="text-sm sm:text-base text-muted-foreground mb-2 sm:mb-4 truncate">{user.email}</p>
+                  {user.bio && (
+                    <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl line-clamp-2">{user.bio}</p>
+                  )}
+                  <div className="flex flex-wrap gap-2 mt-3 sm:mt-4 justify-center sm:justify-start">
+                    <Badge variant="secondary" className="text-xs">
                       <Heart className="h-3 w-3 mr-1" />
-                      Membro desde {user.createdAt ? new Date(user.createdAt).getFullYear() : new Date().getFullYear()}
+                      Desde {user.createdAt ? new Date(user.createdAt).getFullYear() : new Date().getFullYear()}
                     </Badge>
-                    <Badge variant="secondary">
+                    <Badge variant="secondary" className="text-xs">
                       <BookOpen className="h-3 w-3 mr-1" />
                       {favorites.length} Favoritos
                     </Badge>
                   </div>
                 </div>
 
-                <Button variant="outline" onClick={() => setIsEditing(!isEditing)}>
-                  {isEditing ? "Cancelar" : "Editar Perfil"}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full sm:w-auto mt-2 sm:mt-0 bg-transparent"
+                  onClick={() => setIsEditing(!isEditing)}
+                >
+                  <Edit2 className="h-4 w-4 mr-2 sm:mr-0 sm:hidden" />
+                  <span className="sm:hidden">{isEditing ? "Cancelar Edição" : "Editar Perfil"}</span>
+                  <span className="hidden sm:inline">{isEditing ? "Cancelar" : "Editar Perfil"}</span>
                 </Button>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Estatísticas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-8">
           {stats.map((stat) => (
             <Card key={stat.label} className="hover:shadow-lg transition-shadow">
-              <CardContent className="pt-6">
+              <CardContent className="p-2 sm:pt-6 sm:p-6">
                 <div className="flex flex-col items-center text-center">
-                  <stat.icon className={`h-8 w-8 mb-2 ${stat.color}`} />
-                  <p className="text-3xl font-bold mb-1">{stat.value}</p>
-                  <p className="text-sm text-muted-foreground">{stat.label}</p>
+                  <stat.icon className={`h-5 w-5 sm:h-8 sm:w-8 mb-1 sm:mb-2 ${stat.color}`} />
+                  <p className="text-lg sm:text-3xl font-bold mb-0 sm:mb-1">{stat.value}</p>
+                  <p className="text-[10px] sm:text-sm text-muted-foreground leading-tight">{stat.label}</p>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
 
-        {/* Tabs de Conteúdo */}
-        <Tabs defaultValue="perfil" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 lg:w-auto">
-            <TabsTrigger value="perfil">
-              <User className="h-4 w-4 mr-2" />
-              Perfil
+        <Tabs defaultValue="perfil" className="space-y-4 sm:space-y-6">
+          <TabsList className="grid w-full grid-cols-3 h-auto p-1">
+            <TabsTrigger value="perfil" className="text-xs sm:text-sm py-2 sm:py-2.5 px-1 sm:px-4">
+              <User className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Perfil</span>
             </TabsTrigger>
-            <TabsTrigger value="configuracoes">
-              <Settings className="h-4 w-4 mr-2" />
-              Configurações
+            <TabsTrigger value="configuracoes" className="text-xs sm:text-sm py-2 sm:py-2.5 px-1 sm:px-4">
+              <Settings className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Config</span>
             </TabsTrigger>
-            <TabsTrigger value="privacidade">
-              <Shield className="h-4 w-4 mr-2" />
-              Privacidade
+            <TabsTrigger value="privacidade" className="text-xs sm:text-sm py-2 sm:py-2.5 px-1 sm:px-4">
+              <Shield className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Privacidade</span>
             </TabsTrigger>
           </TabsList>
 
           {/* Tab: Perfil */}
           <TabsContent value="perfil">
             <Card>
-              <CardHeader>
-                <CardTitle>Informações do Perfil</CardTitle>
-                <CardDescription>Atualize suas informações pessoais</CardDescription>
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-base sm:text-lg">Informações do Perfil</CardTitle>
+                <CardDescription className="text-xs sm:text-sm">Atualize suas informações pessoais</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Nome Completo</Label>
+              <CardContent className="space-y-4 sm:space-y-6">
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="name" className="text-xs sm:text-sm">
+                      Nome Completo
+                    </Label>
                     <Input
                       id="name"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       disabled={!isEditing}
+                      className="h-10 sm:h-11 text-sm sm:text-base"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="email" className="text-xs sm:text-sm">
+                      Email
+                    </Label>
                     <Input
                       id="email"
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       disabled={!isEditing}
+                      className="h-10 sm:h-11 text-sm sm:text-base"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="bio">Biografia</Label>
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="bio" className="text-xs sm:text-sm">
+                      Biografia
+                    </Label>
                     <Textarea
                       id="bio"
                       placeholder="Conte um pouco sobre você..."
                       value={formData.bio}
                       onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                       disabled={!isEditing}
-                      rows={4}
+                      rows={3}
+                      className="text-sm sm:text-base resize-none"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="avatar">URL da Foto de Perfil</Label>
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="avatar" className="text-xs sm:text-sm">
+                      URL da Foto de Perfil
+                    </Label>
                     <Input
                       id="avatar"
                       placeholder="https://exemplo.com/foto.jpg"
                       value={formData.avatar}
                       onChange={(e) => setFormData({ ...formData, avatar: e.target.value })}
                       disabled={!isEditing}
+                      className="h-10 sm:h-11 text-sm sm:text-base"
                     />
                   </div>
                 </div>
 
                 {isEditing && (
-                  <div className="flex gap-3">
-                    <Button onClick={handleSaveProfile} className="flex-1">
+                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                    <Button onClick={handleSaveProfile} className="flex-1 h-11 sm:h-10">
                       Salvar Alterações
                     </Button>
-                    <Button variant="outline" onClick={() => setIsEditing(false)} className="flex-1">
+                    <Button variant="outline" onClick={() => setIsEditing(false)} className="flex-1 h-11 sm:h-10">
                       Cancelar
                     </Button>
                   </div>
@@ -256,17 +274,17 @@ export default function PerfilPage() {
           {/* Tab: Configurações */}
           <TabsContent value="configuracoes">
             <Card>
-              <CardHeader>
-                <CardTitle>Preferências</CardTitle>
-                <CardDescription>Personalize sua experiência no app</CardDescription>
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-base sm:text-lg">Preferências</CardTitle>
+                <CardDescription className="text-xs sm:text-sm">Personalize sua experiência no app</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="notifications" className="text-base">
+              <CardContent className="space-y-4 sm:space-y-6">
+                <div className="flex items-center justify-between py-2">
+                  <div className="space-y-0.5 flex-1 mr-4">
+                    <Label htmlFor="notifications" className="text-sm sm:text-base">
                       Notificações
                     </Label>
-                    <p className="text-sm text-muted-foreground">Receba notificações sobre novidades</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Receba notificações sobre novidades</p>
                   </div>
                   <Switch
                     id="notifications"
@@ -277,12 +295,12 @@ export default function PerfilPage() {
 
                 <Separator />
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="newsletter" className="text-base">
+                <div className="flex items-center justify-between py-2">
+                  <div className="space-y-0.5 flex-1 mr-4">
+                    <Label htmlFor="newsletter" className="text-sm sm:text-base">
                       Newsletter
                     </Label>
-                    <p className="text-sm text-muted-foreground">Receba dicas e conteúdos por email</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Receba dicas e conteúdos por email</p>
                   </div>
                   <Switch
                     id="newsletter"
@@ -293,12 +311,12 @@ export default function PerfilPage() {
 
                 <Separator />
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="darkMode" className="text-base">
+                <div className="flex items-center justify-between py-2">
+                  <div className="space-y-0.5 flex-1 mr-4">
+                    <Label htmlFor="darkMode" className="text-sm sm:text-base">
                       Modo Escuro
                     </Label>
-                    <p className="text-sm text-muted-foreground">Ativar tema escuro (em breve)</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Ativar tema escuro (em breve)</p>
                   </div>
                   <Switch
                     id="darkMode"
@@ -308,7 +326,7 @@ export default function PerfilPage() {
                   />
                 </div>
 
-                <Button onClick={handleSaveProfile} className="w-full">
+                <Button onClick={handleSaveProfile} className="w-full h-11 sm:h-10">
                   Salvar Preferências
                 </Button>
               </CardContent>
@@ -318,38 +336,42 @@ export default function PerfilPage() {
           {/* Tab: Privacidade */}
           <TabsContent value="privacidade">
             <Card>
-              <CardHeader>
-                <CardTitle>Privacidade e Segurança</CardTitle>
-                <CardDescription>Gerencie suas configurações de privacidade</CardDescription>
+              <CardHeader className="pb-3 sm:pb-6">
+                <CardTitle className="text-base sm:text-lg">Privacidade e Segurança</CardTitle>
+                <CardDescription className="text-xs sm:text-sm">
+                  Gerencie suas configurações de privacidade
+                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div className="p-4 border rounded-lg">
-                    <h3 className="font-semibold mb-2">Alterar Senha</h3>
-                    <p className="text-sm text-muted-foreground mb-4">
+              <CardContent className="space-y-3 sm:space-y-6">
+                <div className="space-y-3 sm:space-y-4">
+                  <div className="p-3 sm:p-4 border rounded-lg">
+                    <h3 className="font-semibold mb-1 sm:mb-2 text-sm sm:text-base">Alterar Senha</h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">
                       Mantenha sua conta segura alterando sua senha regularmente
                     </p>
-                    <Button variant="outline" className="w-full bg-transparent">
+                    <Button variant="outline" className="w-full h-10 sm:h-10 text-sm bg-transparent">
                       Alterar Senha
                     </Button>
                   </div>
 
-                  <div className="p-4 border rounded-lg">
-                    <h3 className="font-semibold mb-2">Dados da Conta</h3>
-                    <p className="text-sm text-muted-foreground mb-4">Baixe uma cópia de todos os seus dados salvos</p>
-                    <Button variant="outline" className="w-full bg-transparent">
+                  <div className="p-3 sm:p-4 border rounded-lg">
+                    <h3 className="font-semibold mb-1 sm:mb-2 text-sm sm:text-base">Dados da Conta</h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">
+                      Baixe uma cópia de todos os seus dados salvos
+                    </p>
+                    <Button variant="outline" className="w-full h-10 sm:h-10 text-sm bg-transparent">
                       Exportar Dados
                     </Button>
                   </div>
 
-                  <div className="p-4 border rounded-lg border-destructive/50">
-                    <h3 className="font-semibold mb-2 text-destructive">Zona de Perigo</h3>
-                    <p className="text-sm text-muted-foreground mb-4">
+                  <div className="p-3 sm:p-4 border rounded-lg border-destructive/50">
+                    <h3 className="font-semibold mb-1 sm:mb-2 text-destructive text-sm sm:text-base">Zona de Perigo</h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">
                       Ações irreversíveis que afetam permanentemente sua conta
                     </p>
                     <Button
                       variant="destructive"
-                      className="w-full"
+                      className="w-full h-10 sm:h-10 text-sm"
                       onClick={() => {
                         if (confirm("Tem certeza que deseja sair?")) {
                           logout()
