@@ -2,6 +2,7 @@
 
 import type React from "react"
 import { createContext, useContext, useState, useEffect } from "react"
+import { createClient } from "@/lib/supabase/client"
 
 interface User {
   id: string
@@ -31,34 +32,128 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const supabase = createClient()
 
   useEffect(() => {
     const initializeAuth = async () => {
       try {
+        if (supabase) {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession()
+
+          if (session?.user) {
+            // Fetch profile from database
+            const { data: profile } = await supabase.from("profiles").select("*").eq("id", session.user.id).single()
+
+            if (profile) {
+              const userData: User = {
+                id: profile.id,
+                name: profile.name || session.user.email?.split("@")[0] || "",
+                email: profile.email || session.user.email || "",
+                bio: profile.bio,
+                avatar_url: profile.avatar_url,
+                created_at: profile.created_at,
+                preferences: profile.preferences,
+              }
+              setUser(userData)
+              localStorage.setItem("auth_user", JSON.stringify(userData))
+            }
+          }
+
+          // Listen for auth changes
+          const {
+            data: { subscription },
+          } = supabase.auth.onAuthStateChange(async (event, session) => {
+            if (event === "SIGNED_IN" && session?.user) {
+              const { data: profile } = await supabase.from("profiles").select("*").eq("id", session.user.id).single()
+
+              if (profile) {
+                const userData: User = {
+                  id: profile.id,
+                  name: profile.name || session.user.email?.split("@")[0] || "",
+                  email: profile.email || session.user.email || "",
+                  bio: profile.bio,
+                  avatar_url: profile.avatar_url,
+                  created_at: profile.created_at,
+                  preferences: profile.preferences,
+                }
+                setUser(userData)
+                localStorage.setItem("auth_user", JSON.stringify(userData))
+              }
+            } else if (event === "SIGNED_OUT") {
+              setUser(null)
+              localStorage.removeItem("auth_user")
+            }
+          })
+
+          setIsLoading(false)
+          return () => subscription.unsubscribe()
+        } else {
+          // Fallback to localStorage
+          const storedUser = localStorage.getItem("auth_user")
+          if (storedUser) {
+            setUser(JSON.parse(storedUser))
+          }
+        }
+      } catch (error) {
+        console.error("Auth initialization error:", error)
+        // Fallback to localStorage on error
         const storedUser = localStorage.getItem("auth_user")
         if (storedUser) {
           setUser(JSON.parse(storedUser))
         }
-      } catch (error) {
-        console.error("Auth initialization error:", error)
       } finally {
         setIsLoading(false)
       }
     }
 
     initializeAuth()
-  }, [])
+  }, [supabase])
 
   const login = async (email: string, password: string): Promise<boolean> => {
     setIsLoading(true)
     try {
-      // Simple validation - in production, this would verify against a backend
       if (!email || !password) {
         console.error("Email and password required")
         setIsLoading(false)
         return false
       }
 
+      if (supabase) {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        })
+
+        if (error) {
+          console.error("Supabase login error:", error.message)
+          setIsLoading(false)
+          return false
+        }
+
+        if (data.user) {
+          // Fetch profile from database
+          const { data: profile } = await supabase.from("profiles").select("*").eq("id", data.user.id).single()
+
+          const userData: User = {
+            id: data.user.id,
+            name: profile?.name || data.user.email?.split("@")[0] || "",
+            email: data.user.email || "",
+            bio: profile?.bio,
+            avatar_url: profile?.avatar_url,
+            created_at: profile?.created_at,
+            preferences: profile?.preferences,
+          }
+
+          setUser(userData)
+          localStorage.setItem("auth_user", JSON.stringify(userData))
+          setIsLoading(false)
+          return true
+        }
+      }
+
+      // Fallback to localStorage
       const storedUsers = JSON.parse(localStorage.getItem("users") || "[]")
       const foundUser = storedUsers.find((u: any) => u.email === email && u.password === password)
 
@@ -99,6 +194,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false
       }
 
+      if (supabase) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || window.location.origin,
+            data: {
+              name,
+            },
+          },
+        })
+
+        if (error) {
+          console.error("Supabase registration error:", error.message)
+          setIsLoading(false)
+          return false
+        }
+
+        if (data.user) {
+          // Update profile with name
+          await supabase.from("profiles").upsert({
+            id: data.user.id,
+            name,
+            email,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+
+          const userData: User = {
+            id: data.user.id,
+            name,
+            email,
+            created_at: new Date().toISOString(),
+            preferences: {
+              notifications: true,
+              newsletter: true,
+              darkMode: false,
+            },
+          }
+
+          setUser(userData)
+          localStorage.setItem("auth_user", JSON.stringify(userData))
+          setIsLoading(false)
+          return true
+        }
+      }
+
+      // Fallback to localStorage
       const storedUsers = JSON.parse(localStorage.getItem("users") || "[]")
 
       if (storedUsers.some((u: any) => u.email === email)) {
@@ -148,6 +291,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logout = async () => {
+    if (supabase) {
+      await supabase.auth.signOut()
+    }
     setUser(null)
     localStorage.removeItem("auth_user")
     localStorage.removeItem("auth_token")
@@ -157,10 +303,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!user) return false
 
     try {
+      if (supabase) {
+        const { error } = await supabase
+          .from("profiles")
+          .update({
+            name: updates.name,
+            bio: updates.bio,
+            avatar_url: updates.avatar_url,
+            preferences: updates.preferences,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", user.id)
+
+        if (error) {
+          console.error("Supabase update error:", error.message)
+          // Continue with localStorage update as fallback
+        }
+      }
+
+      // Update local state and localStorage
       const updatedUser = { ...user, ...updates }
       setUser(updatedUser)
       localStorage.setItem("auth_user", JSON.stringify(updatedUser))
 
+      // Update localStorage users array (for localStorage-only mode)
       const storedUsers = JSON.parse(localStorage.getItem("users") || "[]")
       const userIndex = storedUsers.findIndex((u: any) => u.id === user.id)
 
