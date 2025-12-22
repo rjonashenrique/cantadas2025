@@ -15,10 +15,23 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/hooks/use-toast"
-import { Heart, MessageSquare, BookOpen, Calendar, Settings, User, Shield, Edit2, Loader2 } from "lucide-react"
+import {
+  Heart,
+  MessageSquare,
+  BookOpen,
+  Calendar,
+  Settings,
+  User,
+  Shield,
+  Edit2,
+  Loader2,
+  Moon,
+  Sun,
+} from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useRealtimeSync } from "@/lib/realtime-sync"
 import { RealtimeIndicator } from "@/components/realtime-indicator"
+import { useTheme } from "@/lib/theme-context"
 
 export default function PerfilPage() {
   const { user, updateProfile, logout, isLoading: authLoading } = useAuth()
@@ -26,6 +39,7 @@ export default function PerfilPage() {
   const { stats: realtimeStats } = useRealtimeSync()
   const { toast } = useToast()
   const router = useRouter()
+  const { theme, toggleTheme } = useTheme()
 
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -57,6 +71,10 @@ export default function PerfilPage() {
       })
     }
   }, [user])
+
+  useEffect(() => {
+    setPreferences((prev) => ({ ...prev, darkMode: theme === "dark" }))
+  }, [theme])
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -102,6 +120,11 @@ export default function PerfilPage() {
         variant: "destructive",
       })
     }
+  }
+
+  const handleDarkModeToggle = (checked: boolean) => {
+    toggleTheme()
+    setPreferences({ ...preferences, darkMode: checked })
   }
 
   const memberDays = user.created_at
@@ -184,16 +207,27 @@ export default function PerfilPage() {
                   </div>
                 </div>
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full sm:w-auto mt-2 sm:mt-0 bg-transparent"
-                  onClick={() => setIsEditing(!isEditing)}
-                >
-                  <Edit2 className="h-4 w-4 mr-2 sm:mr-0 sm:hidden" />
-                  <span className="sm:hidden">{isEditing ? "Cancelar Edição" : "Editar Perfil"}</span>
-                  <span className="hidden sm:inline">{isEditing ? "Cancelar" : "Editar Perfil"}</span>
-                </Button>
+                <div className="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="bg-transparent"
+                    onClick={toggleTheme}
+                    title={theme === "dark" ? "Modo Claro" : "Modo Escuro"}
+                  >
+                    {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 sm:flex-none bg-transparent"
+                    onClick={() => setIsEditing(!isEditing)}
+                  >
+                    <Edit2 className="h-4 w-4 mr-2 sm:mr-0 sm:hidden" />
+                    <span className="sm:hidden">{isEditing ? "Cancelar" : "Editar"}</span>
+                    <span className="hidden sm:inline">{isEditing ? "Cancelar" : "Editar Perfil"}</span>
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -229,7 +263,6 @@ export default function PerfilPage() {
             </TabsTrigger>
           </TabsList>
 
-          {/* Tab: Perfil */}
           <TabsContent value="perfil">
             <Card>
               <CardHeader className="pb-3 sm:pb-6">
@@ -321,7 +354,6 @@ export default function PerfilPage() {
             </Card>
           </TabsContent>
 
-          {/* Tab: Configurações */}
           <TabsContent value="configuracoes">
             <Card>
               <CardHeader className="pb-3 sm:pb-6">
@@ -363,17 +395,21 @@ export default function PerfilPage() {
 
                 <div className="flex items-center justify-between py-2">
                   <div className="space-y-0.5 flex-1 mr-4">
-                    <Label htmlFor="darkMode" className="text-sm sm:text-base">
-                      Modo Escuro
-                    </Label>
-                    <p className="text-xs sm:text-sm text-muted-foreground">Ativar tema escuro (em breve)</p>
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="darkMode" className="text-sm sm:text-base">
+                        Modo Escuro
+                      </Label>
+                      {theme === "dark" ? (
+                        <Moon className="h-4 w-4 text-primary" />
+                      ) : (
+                        <Sun className="h-4 w-4 text-amber-500" />
+                      )}
+                    </div>
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      {theme === "dark" ? "Tema escuro ativado" : "Tema claro ativado"}
+                    </p>
                   </div>
-                  <Switch
-                    id="darkMode"
-                    checked={preferences.darkMode}
-                    onCheckedChange={(checked) => setPreferences({ ...preferences, darkMode: checked })}
-                    disabled
-                  />
+                  <Switch id="darkMode" checked={theme === "dark"} onCheckedChange={handleDarkModeToggle} />
                 </div>
 
                 <Button onClick={handleSaveProfile} className="w-full h-11 sm:h-10" disabled={isSaving}>
@@ -390,7 +426,6 @@ export default function PerfilPage() {
             </Card>
           </TabsContent>
 
-          {/* Tab: Privacidade */}
           <TabsContent value="privacidade">
             <Card>
               <CardHeader className="pb-3 sm:pb-6">
