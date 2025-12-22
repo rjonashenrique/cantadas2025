@@ -90,22 +90,22 @@ export default function HomePage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             <div className="text-center group">
               <div className="text-5xl font-bold text-primary mb-2 group-hover:scale-110 transition-transform">
-                19K+
+                100K+
               </div>
               <div className="text-sm md:text-base text-muted-foreground font-medium">Cantadas Respeitosas</div>
             </div>
             <div className="text-center group">
-              <div className="text-5xl font-bold text-primary mb-2 group-hover:scale-110 transition-transform">1K+</div>
+              <div className="text-5xl font-bold text-primary mb-2 group-hover:scale-110 transition-transform">1K</div>
               <div className="text-sm md:text-base text-muted-foreground font-medium">Usuários Ativos</div>
             </div>
             <div className="text-center group">
               <div className="text-5xl font-bold text-primary mb-2 group-hover:scale-110 transition-transform">
-                500+
+                144+
               </div>
               <div className="text-sm md:text-base text-muted-foreground font-medium">Dicas Bíblicas</div>
             </div>
             <div className="text-center group">
-              <div className="text-5xl font-bold text-primary mb-2 group-hover:scale-110 transition-transform">365</div>
+              <div className="text-5xl font-bold text-primary mb-2 group-hover:scale-110 transition-transform">250</div>
               <div className="text-sm md:text-base text-muted-foreground font-medium">Versículos Diários</div>
             </div>
           </div>
