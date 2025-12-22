@@ -15,48 +15,80 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/hooks/use-toast"
-import { Heart, MessageSquare, BookOpen, Calendar, Settings, User, Shield, Edit2 } from "lucide-react"
+import { Heart, MessageSquare, BookOpen, Calendar, Settings, User, Shield, Edit2, Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useRealtimeSync } from "@/lib/realtime-sync"
 import { RealtimeIndicator } from "@/components/realtime-indicator"
 
 export default function PerfilPage() {
-  const { user, updateProfile, logout } = useAuth()
+  const { user, updateProfile, logout, isLoading: authLoading } = useAuth()
   const { favorites } = useFavorites()
   const { stats: realtimeStats } = useRealtimeSync()
   const { toast } = useToast()
   const router = useRouter()
 
   const [isEditing, setIsEditing] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [formData, setFormData] = useState({
-    name: user?.name || "",
-    email: user?.email || "",
-    bio: user?.bio || "",
-    avatar: user?.avatar || "",
+    name: "",
+    email: "",
+    bio: "",
+    avatar_url: "",
   })
 
   const [preferences, setPreferences] = useState({
-    notifications: user?.preferences?.notifications ?? true,
-    newsletter: user?.preferences?.newsletter ?? true,
-    darkMode: user?.preferences?.darkMode ?? false,
+    notifications: true,
+    newsletter: true,
+    darkMode: false,
   })
 
   useEffect(() => {
-    if (!user) {
+    if (user) {
+      setFormData({
+        name: user.name || "",
+        email: user.email || "",
+        bio: user.bio || "",
+        avatar_url: user.avatar_url || "",
+      })
+      setPreferences({
+        notifications: user.preferences?.notifications ?? true,
+        newsletter: user.preferences?.newsletter ?? true,
+        darkMode: user.preferences?.darkMode ?? false,
+      })
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!authLoading && !user) {
       router.push("/login")
     }
-  }, [user, router])
+  }, [user, authLoading, router])
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-background to-muted/20 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-muted-foreground">Carregando perfil...</p>
+        </div>
+      </div>
+    )
+  }
 
   if (!user) {
     return null
   }
 
   const handleSaveProfile = async () => {
+    setIsSaving(true)
     const success = await updateProfile({
-      ...formData,
+      name: formData.name,
+      bio: formData.bio,
+      avatar_url: formData.avatar_url,
       preferences,
     })
 
+    setIsSaving(false)
     if (success) {
       toast({
         title: "Perfil atualizado!",
@@ -71,6 +103,10 @@ export default function PerfilPage() {
       })
     }
   }
+
+  const memberDays = user.created_at
+    ? Math.floor((Date.now() - new Date(user.created_at).getTime()) / (1000 * 60 * 60 * 24))
+    : 0
 
   const stats = [
     {
@@ -93,7 +129,7 @@ export default function PerfilPage() {
     },
     {
       label: "Dias",
-      value: user.createdAt ? Math.floor((Date.now() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24)) : 0,
+      value: memberDays,
       icon: Calendar,
       color: "text-amber-600",
     },
@@ -107,6 +143,8 @@ export default function PerfilPage() {
       .toUpperCase()
       .slice(0, 2)
   }
+
+  const memberSinceYear = user.created_at ? new Date(user.created_at).getFullYear() : new Date().getFullYear()
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
@@ -122,7 +160,7 @@ export default function PerfilPage() {
             <CardContent className="pt-4 sm:pt-6 pb-4 sm:pb-6">
               <div className="flex flex-col items-center gap-4 sm:gap-6 sm:flex-row sm:items-start">
                 <Avatar className="h-20 w-20 sm:h-24 sm:w-24 border-4 border-primary/20">
-                  <AvatarImage src={user.avatar || "/placeholder.svg"} alt={user.name} />
+                  <AvatarImage src={user.avatar_url || "/placeholder.svg"} alt={user.name} />
                   <AvatarFallback className="text-xl sm:text-2xl bg-gradient-to-br from-primary to-primary/60 text-primary-foreground">
                     {getInitials(user.name)}
                   </AvatarFallback>
@@ -137,7 +175,7 @@ export default function PerfilPage() {
                   <div className="flex flex-wrap gap-2 mt-3 sm:mt-4 justify-center sm:justify-start">
                     <Badge variant="secondary" className="text-xs">
                       <Heart className="h-3 w-3 mr-1" />
-                      Desde {user.createdAt ? new Date(user.createdAt).getFullYear() : new Date().getFullYear()}
+                      Desde {memberSinceYear}
                     </Badge>
                     <Badge variant="secondary" className="text-xs">
                       <BookOpen className="h-3 w-3 mr-1" />
@@ -221,10 +259,10 @@ export default function PerfilPage() {
                       id="email"
                       type="email"
                       value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      disabled={!isEditing}
-                      className="h-10 sm:h-11 text-sm sm:text-base"
+                      disabled
+                      className="h-10 sm:h-11 text-sm sm:text-base bg-muted"
                     />
+                    <p className="text-xs text-muted-foreground">O email não pode ser alterado</p>
                   </div>
 
                   <div className="space-y-1.5 sm:space-y-2">
@@ -243,14 +281,14 @@ export default function PerfilPage() {
                   </div>
 
                   <div className="space-y-1.5 sm:space-y-2">
-                    <Label htmlFor="avatar" className="text-xs sm:text-sm">
+                    <Label htmlFor="avatar_url" className="text-xs sm:text-sm">
                       URL da Foto de Perfil
                     </Label>
                     <Input
-                      id="avatar"
+                      id="avatar_url"
                       placeholder="https://exemplo.com/foto.jpg"
-                      value={formData.avatar}
-                      onChange={(e) => setFormData({ ...formData, avatar: e.target.value })}
+                      value={formData.avatar_url}
+                      onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
                       disabled={!isEditing}
                       className="h-10 sm:h-11 text-sm sm:text-base"
                     />
@@ -259,10 +297,22 @@ export default function PerfilPage() {
 
                 {isEditing && (
                   <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                    <Button onClick={handleSaveProfile} className="flex-1 h-11 sm:h-10">
-                      Salvar Alterações
+                    <Button onClick={handleSaveProfile} className="flex-1 h-11 sm:h-10" disabled={isSaving}>
+                      {isSaving ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Salvando...
+                        </>
+                      ) : (
+                        "Salvar Alterações"
+                      )}
                     </Button>
-                    <Button variant="outline" onClick={() => setIsEditing(false)} className="flex-1 h-11 sm:h-10">
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsEditing(false)}
+                      className="flex-1 h-11 sm:h-10"
+                      disabled={isSaving}
+                    >
                       Cancelar
                     </Button>
                   </div>
@@ -326,8 +376,15 @@ export default function PerfilPage() {
                   />
                 </div>
 
-                <Button onClick={handleSaveProfile} className="w-full h-11 sm:h-10">
-                  Salvar Preferências
+                <Button onClick={handleSaveProfile} className="w-full h-11 sm:h-10" disabled={isSaving}>
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Salvando...
+                    </>
+                  ) : (
+                    "Salvar Preferências"
+                  )}
                 </Button>
               </CardContent>
             </Card>
