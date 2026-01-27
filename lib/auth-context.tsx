@@ -194,50 +194,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false
       }
 
+      let registrationSuccess = false
+
       if (supabase) {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || window.location.origin,
-            data: {
-              name,
-            },
-          },
-        })
-
-        if (error) {
-          console.error("Supabase registration error:", error.message)
-          setIsLoading(false)
-          return false
-        }
-
-        if (data.user) {
-          // Update profile with name
-          await supabase.from("profiles").upsert({
-            id: data.user.id,
-            name,
+        try {
+          const { data, error } = await supabase.auth.signUp({
             email,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
+            password,
+            options: {
+              emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || window.location.origin,
+              data: {
+                name,
+              },
+            },
           })
 
-          const userData: User = {
-            id: data.user.id,
-            name,
-            email,
-            created_at: new Date().toISOString(),
-            preferences: {
-              notifications: true,
-              newsletter: true,
-              darkMode: false,
-            },
-          }
+          if (error) {
+            console.error("Supabase registration error:", error.message)
+            // Fall through to localStorage
+          } else if (data.user) {
+            // Update profile with name
+            await supabase.from("profiles").upsert({
+              id: data.user.id,
+              name,
+              email,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            })
 
-          setUser(userData)
-          localStorage.setItem("auth_user", JSON.stringify(userData))
-          setIsLoading(false)
-          return true
+            const userData: User = {
+              id: data.user.id,
+              name,
+              email,
+              created_at: new Date().toISOString(),
+              preferences: {
+                notifications: true,
+                newsletter: true,
+                darkMode: false,
+              },
+            }
+
+            setUser(userData)
+            localStorage.setItem("auth_user", JSON.stringify(userData))
+            setIsLoading(false)
+            return true
+          }
+        } catch (supabaseError) {
+          console.error("Supabase connection error:", supabaseError)
+          // Fall through to localStorage
         }
       }
 
