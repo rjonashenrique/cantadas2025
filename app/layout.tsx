@@ -1,14 +1,7 @@
-import type React from "react"
+import React from "react"
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
-import { FavoritesProvider } from "@/lib/favorites-context"
-import { AuthProvider } from "@/lib/auth-context"
-import { RealtimeSyncProvider } from "@/lib/realtime-sync"
-import { ThemeProvider } from "@/lib/theme-context"
-import { Suspense } from "react"
-import "./globals.css"
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
+import { RootLayoutClient } from "./layout-client"
+import "./globals.css" // Import globals.css at the top of the file
 
 export const metadata: Metadata = {
   title: "Cantadas Cristãs - Relacionamentos com Fé e Respeito",
@@ -23,17 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
-      <body className={`font-sans ${inter.variable} antialiased`}>
-        <Suspense fallback={<div>Loading...</div>}>
-          <ThemeProvider>
-            <AuthProvider>
-              <FavoritesProvider>
-                <RealtimeSyncProvider>{children}</RealtimeSyncProvider>
-              </FavoritesProvider>
-            </AuthProvider>
-          </ThemeProvider>
-        </Suspense>
-      </body>
+      <RootLayoutClient>{children}</RootLayoutClient>
     </html>
   )
 }
