@@ -121,35 +121,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (supabase) {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        })
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          })
 
-        if (error) {
-          console.error("Supabase login error:", error.message)
-          setIsLoading(false)
-          return false
-        }
+          if (error) {
+            console.error("Supabase login error:", error.message)
+            // Fall through to localStorage
+          } else if (data.user) {
+            // Fetch profile from database
+            const { data: profile } = await supabase.from("profiles").select("*").eq("id", data.user.id).single()
 
-        if (data.user) {
-          // Fetch profile from database
-          const { data: profile } = await supabase.from("profiles").select("*").eq("id", data.user.id).single()
+            const userData: User = {
+              id: data.user.id,
+              name: profile?.name || data.user.email?.split("@")[0] || "",
+              email: data.user.email || "",
+              bio: profile?.bio,
+              avatar_url: profile?.avatar_url,
+              created_at: profile?.created_at,
+              preferences: profile?.preferences,
+            }
 
-          const userData: User = {
-            id: data.user.id,
-            name: profile?.name || data.user.email?.split("@")[0] || "",
-            email: data.user.email || "",
-            bio: profile?.bio,
-            avatar_url: profile?.avatar_url,
-            created_at: profile?.created_at,
-            preferences: profile?.preferences,
+            setUser(userData)
+            localStorage.setItem("auth_user", JSON.stringify(userData))
+            setIsLoading(false)
+            return true
           }
-
-          setUser(userData)
-          localStorage.setItem("auth_user", JSON.stringify(userData))
-          setIsLoading(false)
-          return true
+        } catch (supabaseError) {
+          console.error("Supabase connection error:", supabaseError)
+          // Fall through to localStorage
         }
       }
 
